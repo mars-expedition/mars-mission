@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DESCENT - MISIÓN MARTE</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Titillium+Web:ital,wght@0,300;0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css">
+    <style>
+        :root {
+            --bg-space: #0a0612;
+            --mars-orange: #ff6b35;
+            --mars-red: #ff3b30;
+            --mars-light: #ff9f68;
+            --mars-glow: #ffcba4;
+            --text-primary: #ffffff;
+            --text-secondary: rgba(255,255,255,0.75);
+            --panel-bg: rgba(255, 255, 255, 0.045);
+            --panel-border: rgba(255, 255, 255, 0.1);
+            --card-bg: rgba(255, 255, 255, 0.03);
+        }
+
+        details.free-option {
+            margin: 20px 0;
+            border: 1px solid var(--panel-border);
+            border-radius: 12px;
+            background: var(--card-bg);
+            padding: 0 20px;
+        }
+        details.free-option > summary {
+            cursor: pointer;
+            padding: 16px 0;
+            font-weight: 600;
+            color: var(--mars-light);
+            list-style: none;
+        }
+        details.free-option > summary::-webkit-details-marker { display: none; }
+        details.free-option > summary::before { content: "\25B8  "; color: var(--mars-orange); }
+        details.free-option[open] > summary::before { content: "\25BE  "; }
+        details.free-option[open] > summary {
+            border-bottom: 1px solid var(--panel-border);
+            margin-bottom: 14px;
+        }
+        details.free-option ol { padding-left: 20px; margin: 8px 0; }
+
+        .content-panel p a,
+        .content-panel li a {
+            color: var(--mars-light);
+            text-decoration: none;
+            border-bottom: 1px solid rgba(255, 107, 53, 0.45);
+            transition: color 0.2s ease, border-color 0.2s ease;
+        }
+        .content-panel p a:hover,
+        .content-panel li a:hover {
+            color: var(--mars-orange);
+            border-bottom-color: var(--mars-orange);
+        }
+
+        pre { position: relative; }
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            background: rgba(255, 107, 53, 0.15);
+            color: var(--mars-light);
+            border: 1px solid rgba(255, 107, 53, 0.4);
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-family: 'Titillium Web', sans-serif;
+            font-size: 12px;
+            cursor: pointer;
+            opacity: 0;
+            transition: opacity 0.2s ease, background 0.2s ease, color 0.2s ease;
+        }
+        pre:hover .copy-btn, .copy-btn:focus { opacity: 1; }
+        .copy-btn:hover { background: rgba(255, 107, 53, 0.3); }
+        .copy-btn.copied {
+            color: #7CFC98;
+            border-color: rgba(124, 252, 152, 0.5);
+            background: rgba(124, 252, 152, 0.12);
+            opacity: 1;
+        }
+
+        /* Instrucción pegada a su caja de comando */
+        .content-panel p:has(+ pre) {
+            margin-bottom: 6px;
+            color: var(--text-secondary);
+            font-style: italic;
+            font-weight: 400;
+            font-size: 0.92rem;
+        }
+        .content-panel p:has(+ pre) + pre {
+            margin-top: 0;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Titillium Web', sans-serif;
+            background: var(--bg-space);
+            color: var(--text-primary);
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        #stars-canvas {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        .nav {
+            position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+            padding: 16px 40px;
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(10, 6, 18, 0.95);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid var(--panel-border);
+        }
+        .nav-logo {
+            display: flex; align-items: center; gap: 10px;
+            font-family: 'Orbitron', monospace;
+            font-size: 1.2rem; font-weight: 800; letter-spacing: 2px;
+            background: linear-gradient(135deg, #fff, #ff9f68, #ff6b35);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+            text-decoration: none;
+        }
+        .nav-logo svg { width: 28px; height: 28px; }
+        .nav-back {
+            display: flex; align-items: center; gap: 8px;
+            color: var(--text-secondary);
+            text-decoration: none; font-size: 0.9rem;
+            transition: color 0.3s;
+        }
+        .nav-back:hover { color: var(--mars-orange); }
+        .nav-back svg { width: 18px; height: 18px; }
+
+        .page-content {
+            position: relative;
+            z-index: 10;
+            padding: 120px 40px 60px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .content-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(16px);
+            border: 1px solid var(--panel-border);
+            border-radius: 28px;
+            padding: 50px 60px;
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .phase-badge {
+            display: inline-flex; align-items: center; gap: 10px;
+            background: linear-gradient(135deg, rgba(255,107,53,0.15), rgba(255,59,48,0.15));
+            border: 1px solid rgba(255, 107, 53, 0.35);
+            padding: 10px 18px; border-radius: 100px;
+            font-family: 'Orbitron', monospace;
+            font-size: 0.75rem; letter-spacing: 2px; font-weight: 600;
+            color: var(--mars-light); margin-bottom: 24px;
+        }
+        .phase-badge svg { width: 18px; height: 18px; }
+
+        .phase-title {
+            font-family: 'Orbitron', monospace;
+            font-size: 2.2rem; font-weight: 700;
+            margin-bottom: 16px;
+            background: linear-gradient(135deg, #fff, #ffcba4, #ff6b35);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        .phase-description {
+            font-size: 1.1rem;
+            color: var(--text-secondary);
+            max-width: 700px;
+            line-height: 1.8;
+            margin-bottom: 40px;
+        }
+
+        h2 {
+            font-family: 'Orbitron', monospace;
+            font-size: 1.4rem; font-weight: 600;
+            margin: 50px 0 24px;
+            padding-bottom: 14px;
+            border-bottom: 2px solid rgba(255, 107, 53, 0.3);
+            color: var(--mars-light);
+        }
+        h3 {
+            font-size: 1.1rem; font-weight: 600;
+            margin: 32px 0 16px;
+            color: var(--mars-orange);
+        }
+        p { margin-bottom: 16px; color: var(--text-secondary); }
+        p strong { color: var(--text-primary); }
+
+        .concept-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px; margin: 28px 0;
+        }
+        .concept-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px; padding: 22px;
+            text-align: center;
+        }
+        .concept-card svg { width: 40px; height: 40px; margin-bottom: 12px; }
+        .concept-card h4 {
+            font-size: 1rem; color: var(--mars-orange); margin: 0 0 10px; font-weight: 600;
+        }
+        .concept-card p {
+            font-size: 0.85rem; margin: 0; line-height: 1.5;
+        }
+
+        .compare-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 16px; margin: 28px 0;
+        }
+        .compare-card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255,255,255,0.06);
+            border-radius: 14px; padding: 22px;
+        }
+        .compare-card h4 {
+            font-family: 'Orbitron', monospace;
+            font-size: 0.95rem; color: var(--mars-orange); margin: 0 0 14px; font-weight: 600;
+        }
+        .compare-card dl { margin: 0; }
+        .compare-card dt {
+            font-size: 0.72rem; letter-spacing: 1px; text-transform: uppercase;
+            color: var(--mars-light); margin-top: 14px;
+        }
+        .compare-card dt:first-child { margin-top: 0; }
+        .compare-card dd { margin: 4px 0 0; font-size: 0.88rem; color: var(--text-secondary); }
+
+        pre {
+            background: rgba(0, 0, 0, 0.5) !important;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 24px !important;
+            overflow-x: auto;
+            margin: 24px 0;
+        }
+        code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85rem;
+        }
+        :not(pre) > code {
+            background: rgba(255, 107, 53, 0.12);
+            color: var(--mars-light);
+            padding: 3px 10px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+        }
+
+        .checkpoint {
+            background: linear-gradient(135deg, rgba(255,159,104,0.08), rgba(255,107,53,0.08));
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 159, 104, 0.25);
+            border-radius: 18px;
+            padding: 32px; margin: 50px 0;
+        }
+        .checkpoint h3 {
+            color: var(--mars-glow);
+            margin-top: 0;
+            font-size: 1.2rem;
+            display: flex; align-items: center; gap: 10px;
+        }
+        .checkpoint h3 svg { width: 24px; height: 24px; }
+        .checkpoint ul {
+            list-style: none; padding: 0;
+            margin-top: 16px;
+        }
+        .checkpoint li {
+            display: flex; align-items: flex-start; gap: 12px;
+            margin: 12px 0; color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+        .checkpoint li svg { width: 18px; height: 18px; color: var(--mars-orange); flex-shrink: 0; margin-top: 4px; }
+        .checkpoint li span { flex: 1; }
+
+        .nav-buttons {
+            display: flex; justify-content: space-between;
+            margin-top: 50px; padding-top: 30px;
+            border-top: 1px solid var(--panel-border);
+            flex-wrap: wrap; gap: 16px;
+        }
+        .nav-btn {
+            position: relative; overflow: hidden;
+            display: flex; align-items: center; gap: 12px;
+            background: var(--card-bg);
+            border: 1px solid var(--panel-border);
+            padding: 15px 26px;
+            color: var(--text-primary);
+            text-decoration: none;
+            font-family: 'Orbitron', monospace;
+            font-weight: 600;
+            font-size: 0.74rem;
+            letter-spacing: 1.5px;
+            text-transform: uppercase;
+            clip-path: polygon(12px 0, 100% 0, 100% calc(100% - 12px), calc(100% - 12px) 100%, 0 100%, 0 12px);
+            transition: transform 0.3s, filter 0.3s, background 0.3s, border-color 0.3s;
+        }
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -130%;
+            width: 60%; height: 100%;
+            background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+            transform: skewX(-20deg);
+            transition: left 0.5s ease;
+            pointer-events: none;
+        }
+        .nav-btn:hover::before { left: 150%; }
+        .nav-btn:hover {
+            transform: translateY(-2px);
+            border-color: var(--mars-orange);
+            background: rgba(255, 107, 53, 0.1);
+        }
+        .nav-btn:active { transform: translateY(0) scale(0.98); }
+        .nav-btn:focus-visible { outline: 2px solid var(--mars-glow); outline-offset: 3px; }
+        .nav-btn.primary {
+            background: linear-gradient(135deg, var(--mars-orange), var(--mars-red));
+            border: none;
+            filter: drop-shadow(0 6px 16px rgba(255, 107, 53, 0.35));
+        }
+        .nav-btn.primary:hover { filter: drop-shadow(0 8px 22px rgba(255, 107, 53, 0.5)); }
+        .nav-btn svg { width: 18px; height: 18px; }
+        .nav-btn.disabled { opacity: 0.5; cursor: not-allowed; pointer-events: none; }
+
+        .simulation-note {
+            border-left: 3px solid var(--mars-orange);
+            background: rgba(255, 107, 53, 0.08);
+            border-radius: 0 10px 10px 0;
+            padding: 16px 20px;
+            margin: 0 0 28px;
+        }
+        .guide-toc { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 32px; }
+        .guide-toc a {
+            color: var(--mars-light);
+            text-decoration: none;
+            border: 1px solid var(--panel-border);
+            border-radius: 100px;
+            padding: 7px 13px;
+            font-size: 0.9rem;
+            background: var(--card-bg);
+        }
+        .guide-toc a:hover, .guide-toc a:focus-visible {
+            border-color: var(--mars-orange);
+            background: rgba(255, 107, 53, 0.12);
+        }
+        .content-panel h2[id], .checkpoint[id] { scroll-margin-top: 100px; }
+        .prompt-list { padding-left: 24px; margin: 12px 0 24px; color: var(--text-secondary); }
+        .prompt-list li { margin: 8px 0; }
+
+        @media (max-width: 600px) {
+            .concept-grid { grid-template-columns: 1fr; }
+            .compare-grid { grid-template-columns: 1fr; }
+            .copy-btn { opacity: 1; }
+        }
+        @media (hover: none) {
+            .copy-btn { opacity: 1; }
+        }
+
+        @media (max-width: 768px) {
+            .nav { padding: 14px 20px; }
+            .page-content { padding: 100px 16px 40px; }
+            .content-panel { padding: 30px 24px; }
+            .phase-title { font-size: 1.6rem; }
+            .nav-buttons { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <canvas id="stars-canvas"></canvas>
+
+    <nav class="nav">
+        <a href="../index.html" class="nav-logo">
+            <svg viewBox="0 0 40 40" fill="none">
+                <circle cx="20" cy="20" r="18" stroke="#ff6b35" stroke-width="2"/>
+                <circle cx="20" cy="20" r="12" fill="rgba(255,107,53,0.2)"/>
+                <path d="M20 8v24M8 20h24" stroke="#ff6b35" stroke-width="2"/>
+                <circle cx="20" cy="20" r="4" fill="#ff6b35"/>
+            </svg>
+            MISIÓN MARTE
+        </a>
+        <a href="../index.html#expedicion" class="nav-back">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M19 12H5M12 19l-7-7 7-7"/>
+            </svg>
+            Volver a la expedición
+        </a>
+    </nav>
+
+    <div class="page-content">
+        <div class="content-panel">
+            <div class="phase-badge">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <circle cx="8" cy="8" r="4" fill="rgba(255,107,53,0.3)" />
+                    <circle cx="16" cy="8" r="4" fill="rgba(255,107,53,0.3)" />
+                    <circle cx="12" cy="18" r="4" fill="rgba(255,107,53,0.3)" />
+                    <path d="M8 12v2l4 4M16 12v2l-4 4" />
+                </svg>
+                FASE 07 · DESCENT
+            </div>
+            <h1 class="phase-title">Descenso: Workflows Multi-Agente</h1>
+            <p class="phase-description">
+                El escudo térmico se separa, el paracaídas se despliega, los retrocohetes se encienden: nada
+                improvisado, todo coordinado por una secuencia de etapas que disparan la siguiente. Un
+                <strong>workflow</strong> en Microsoft Agent Framework es ese mismo principio aplicado a agentes: un
+                grafo de <strong>executors</strong> conectados por <strong>edges</strong>, que decide en qué orden y
+                con qué forma varios pasos se conectan entre sí. Esta fase cubre dos configuraciones de edge ya
+                armadas para no escribir ese grafo a mano: <code>SequentialBuilder</code>, una cadena donde cada paso
+                depende del anterior, y <code>ConcurrentBuilder</code>, donde todos corren al mismo tiempo.
+            </p>
+            <p class="simulation-note">
+                El agente sigue siendo el Control de Misión simulado de las fases anteriores. La telemetría, el
+                código de la comandante y las maniobras siguen siendo inventados; lo real aquí es el framework de
+                workflows — el grafo de executors, los edges, y las dos configuraciones que arma por ti.
+            </p>
+
+            <nav class="guide-toc" aria-label="Contenido de la fase">
+                <a href="#preparacion">Preparación</a>
+                <a href="#conceptos">Conceptos clave</a>
+                <a href="#paso1">1 · Sequential: una cadena</a>
+                <a href="#paso2">2 · Concurrent: todos a la vez</a>
+                <a href="#checkpoint">Checkpoint</a>
+            </nav>
+
+            <h2 id="preparacion">Preparación del Entorno</h2>
+            <p>
+                Para esta fase necesitas lo mismo que en las anteriores (<strong>Python 3.12+</strong>,
+                <a href="https://docs.astral.sh/uv/" target="_blank" rel="noopener">uv</a> y un recurso de
+                <strong>Azure OpenAI</strong> con <code>gpt-5-mini</code>) más el paquete de orquestación del
+                framework, que trae los builders de workflow listos para usar.
+            </p>
+            <p>
+                <strong>Versiones:</strong> <code>agent-framework-openai</code> 1.18.2 (<code>agent-framework-core</code>
+                1.26.0) y <code>agent-framework-orchestrations</code> 1.4.2. Ningún paquete de esta fase está en
+                beta, y ningún paso necesita Docker.
+            </p>
+
+            <p>Trabajando desde la carpeta <code>phases/07-descent</code> en tu repositorio, instala las dependencias:</p>
+            <pre><code class="language-bash">cd phases/07-descent
+uv sync</code></pre>
+
+            <p>Copia el archivo de plantilla <code>.env.example</code> a <code>.env</code>:</p>
+            <pre><code class="language-bash"># En Linux/macOS:
+cp .env.example .env
+# En Windows:
+Copy-Item .env.example .env</code></pre>
+
+            <p>Completa las variables de tu archivo <code>.env</code> (el endpoint va sin <code>/openai/v1</code> al final):</p>
+            <pre><code class="language-bash">AZURE_OPENAI_ENDPOINT=https://&lt;recurso&gt;.openai.azure.com/
+AZURE_OPENAI_API_KEY=&lt;tu-clave&gt;
+AZURE_OPENAI_CHAT_COMPLETION_MODEL=&lt;nombre-de-tu-implementacion&gt;</code></pre>
+            <p>
+                El archivo <code>.env</code> tiene tu clave: no lo subas al repositorio. Cada capítulo tiene un
+                <code>mission_control.py</code> con los agentes del capítulo (<code>create_participants()</code>) y
+                su <code>stepN_*.py</code>, que es donde está lo que se enseña.
+            </p>
+
+            <h2 id="conceptos">Conceptos Clave</h2>
+            <div class="concept-grid">
+                <div class="concept-card">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#ff6b35" stroke-width="2" aria-hidden="true">
+                        <circle cx="12" cy="24" r="5" fill="rgba(255,107,53,0.3)"/>
+                        <circle cx="36" cy="12" r="5" fill="rgba(255,107,53,0.3)"/>
+                        <circle cx="36" cy="36" r="5" fill="rgba(255,107,53,0.3)"/>
+                        <path d="M16 22l16-8M16 26l16 8"/>
+                    </svg>
+                    <h4>Grafo de workflow</h4>
+                    <p>Un workflow es un grafo: nodos (<em>executors</em>) conectados por <em>edges</em>.
+                        <code>WorkflowBuilder</code> lo arma y lo corre.</p>
+                </div>
+                <div class="concept-card">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#ff6b35" stroke-width="2" aria-hidden="true">
+                        <rect x="12" y="12" width="24" height="24" rx="4" fill="rgba(255,107,53,0.3)"/>
+                        <path d="M4 24h8M36 24h8"/>
+                    </svg>
+                    <h4>Executor</h4>
+                    <p>Cualquier unidad que recibe un mensaje y produce una salida: una función simple, o un
+                        <code>Agent</code> completo que se envuelve solo, sin código extra.</p>
+                </div>
+                <div class="concept-card">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#ff6b35" stroke-width="2" aria-hidden="true">
+                        <circle cx="10" cy="24" r="5"/>
+                        <circle cx="38" cy="24" r="5" fill="rgba(255,107,53,0.3)"/>
+                        <path d="M15 24h18M28 18l5 6-5 6"/>
+                    </svg>
+                    <h4>Edge</h4>
+                    <p>Conecta dos executors: la salida de uno es la entrada del otro. Existen 5 tipos;
+                        <code>Sequential</code> y <code>Concurrent</code> son configuraciones ya armadas.</p>
+                </div>
+                <div class="concept-card">
+                    <svg viewBox="0 0 48 48" fill="none" stroke="#ff6b35" stroke-width="2" aria-hidden="true">
+                        <rect class="s-bar" x="10" y="26" width="6" height="14" fill="rgba(255,107,53,0.5)"/>
+                        <rect class="s-bar" x="21" y="18" width="6" height="22" fill="rgba(255,107,53,0.5)"/>
+                        <rect class="s-bar" x="32" y="22" width="6" height="18" fill="rgba(255,107,53,0.5)"/>
+                        <path d="M6 44h36"/>
+                    </svg>
+                    <h4>Superstep</h4>
+                    <p>Cómo corre un workflow: en cada paso corren en paralelo todos los executors con mensaje
+                        pendiente; el workflow espera a que todos terminen antes de avanzar.</p>
+                </div>
+            </div>
+            <p>
+                Mensaje clave antes de entrar al código: un workflow no es "otro framework de agentes" — es la capa
+                que decide en qué orden y con qué forma varios agentes (o pasos) se conectan entre sí.
+            </p>
+
+            <h2 id="paso1">Paso 1 · Sequential: una cadena de agentes</h2>
+            <p>
+                Carpeta <code>chapter01_sequential</code>. <strong>Qué es:</strong> una cadena de agentes donde cada
+                uno recibe la salida del anterior como entrada. <strong>Cuándo usarlo:</strong> cuando un paso
+                depende genuinamente del resultado del paso anterior — el ejemplo de esta fase es un dato de
+                telemetría que se interpreta, y esa interpretación decide algo.
+            </p>
+            <p>
+                <code>chapter01_sequential/mission_control.py</code> arma dos agentes: <strong>Telemetría</strong>
+                reporta un dato simulado de altitud, y <strong>Diagnóstico</strong> recibe ese dato y decide si es
+                seguro continuar la aproximación de aterrizaje.
+            </p>
+            <pre><code class="language-python">import os
+
+from dotenv import load_dotenv
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatCompletionClient
+
+load_dotenv()  # carga las variables del .env (lo busca subiendo de carpeta)
+
+TELEMETRIA_INSTRUCTIONS = (
+    "Eres el sensor de Telemetria de una nave en descenso hacia Marte. "
+    "Responde siempre en una linea con un dato de altitud actual, en kilometros. "
+    "No inventes mas de un dato por respuesta."
+)
+
+DIAGNOSTICO_INSTRUCTIONS = (
+    "Eres el Diagnostico de descenso del Control de Mision. "
+    "Recibes el ultimo dato de altitud reportado por Telemetria y respondes en una linea "
+    "si es seguro continuar la aproximacion de aterrizaje, y por que."
+)
+
+
+def _client() -> OpenAIChatCompletionClient:
+    return OpenAIChatCompletionClient(
+        model=os.getenv("AZURE_OPENAI_CHAT_COMPLETION_MODEL"),
+        azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+        api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+    )
+
+
+def create_participants() -> list[Agent]:
+    return [
+        Agent(client=_client(), name="Telemetria", instructions=TELEMETRIA_INSTRUCTIONS),
+        Agent(client=_client(), name="Diagnostico", instructions=DIAGNOSTICO_INSTRUCTIONS),
+    ]</code></pre>
+
+            <h3>1.1 · <code>SequentialBuilder</code>: armar la cadena</h3>
+            <p>
+                <code>SequentialBuilder(participants=[...]).build()</code> arma el grafo completo: cada participante
+                queda conectado al siguiente por un edge, sin que escribas esa conexión a mano.
+                <code>output_from</code> decide qué pasos quedan en el resultado — aquí pedimos los dos, para ver
+                cada paso del pipeline y no solo el último.
+            </p>
+            <p>Código del script <code>chapter01_sequential/step1_sequential_pipeline.py</code>:</p>
+            <pre><code class="language-python">import asyncio
+
+from agent_framework.orchestrations import SequentialBuilder
+from mission_control import create_participants
+
+
+async def main() -> None:
+    telemetria, diagnostico = create_participants()
+    workflow = SequentialBuilder(
+        participants=[telemetria, diagnostico],
+        output_from=[telemetria, diagnostico],  # ver cada paso del pipeline, no solo el ultimo
+    ).build()
+
+    result = await workflow.run("Iniciando secuencia de descenso.")
+
+    for output in result.get_outputs():
+        for message in output.messages:
+            print(f"{message.author_name}: {message.text}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</code></pre>
+            <p>Ejecución:</p>
+            <pre><code class="language-bash">uv run chapter01_sequential/step1_sequential_pipeline.py</code></pre>
+            <p>
+                <code>result.get_outputs()</code> trae un mensaje por participante, en el mismo orden en que corrieron:
+                primero el de <strong>Telemetría</strong> con su dato de altitud inventado, luego el de
+                <strong>Diagnóstico</strong>, que cita ese mismo dato en su respuesta — la prueba de que recibió,
+                como entrada, lo que Telemetría acababa de escribir.
+            </p>
+
+            <h2 id="paso2">Paso 2 · Concurrent: todos a la vez</h2>
+            <p>
+                Carpeta <code>chapter02_concurrent</code>. <strong>Qué es:</strong> el mismo mensaje de entrada se
+                manda a todos los agentes a la vez; cada uno responde de forma independiente, y el workflow junta
+                ("agrega") todas las respuestas al final. <strong>Cuándo usarlo:</strong> cuando los pasos no
+                dependen entre sí — evaluar varias cosas en paralelo es más rápido que encadenarlas, y no hay razón
+                para esperar a una antes de empezar la otra.
+            </p>
+            <p>
+                <code>chapter02_concurrent/mission_control.py</code> arma dos agentes independientes:
+                <strong>Paracaídas</strong> y <strong>Escudo Térmico</strong>, cada uno reportando el estado
+                simulado de su propio subsistema.
+            </p>
+            <pre><code class="language-python">import os
+
+from dotenv import load_dotenv
+from agent_framework import Agent
+from agent_framework.openai import OpenAIChatCompletionClient
+
+load_dotenv()  # carga las variables del .env (lo busca subiendo de carpeta)
+
+PARACAIDAS_INSTRUCTIONS = (
+    "Eres el subsistema de Paracaidas de una nave en descenso hacia Marte. "
+    "Responde en una linea con el estado simulado de tu subsistema durante el descenso."
+)
+
+ESCUDO_TERMICO_INSTRUCTIONS = (
+    "Eres el subsistema de Escudo Termico de una nave en descenso hacia Marte. "
+    "Responde en una linea con el estado simulado de tu subsistema durante el descenso."
+)
+
+
+def _client() -> OpenAIChatCompletionClient:
+    return OpenAIChatCompletionClient(
+        model=os.getenv("AZURE_OPENAI_CHAT_COMPLETION_MODEL"),
+        azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT"),
+        api_key=os.getenv("AZURE_OPENAI_API_KEY"),
+    )
+
+
+def create_participants() -> list[Agent]:
+    return [
+        Agent(client=_client(), name="Paracaidas", instructions=PARACAIDAS_INSTRUCTIONS),
+        Agent(client=_client(), name="EscudoTermico", instructions=ESCUDO_TERMICO_INSTRUCTIONS),
+    ]</code></pre>
+
+            <h3>2.1 · <code>ConcurrentBuilder</code>: el mismo mensaje, en paralelo</h3>
+            <p>
+                <code>ConcurrentBuilder(participants=[...]).build()</code> manda el mensaje inicial a todos los
+                participantes a la vez. El agregador por defecto junta una respuesta por participante; esta fase no
+                cubre <code>.with_aggregator()</code> personalizado.
+            </p>
+            <p>Código del script <code>chapter02_concurrent/step1_concurrent_fanout.py</code>:</p>
+            <pre><code class="language-python">import asyncio
+
+from agent_framework.orchestrations import ConcurrentBuilder
+from mission_control import create_participants
+
+
+async def main() -> None:
+    paracaidas, escudo_termico = create_participants()
+    workflow = ConcurrentBuilder(participants=[paracaidas, escudo_termico]).build()
+
+    result = await workflow.run("Reporta el estado de tu subsistema durante el descenso.")
+
+    for message in result.get_outputs()[0].messages:
+        print(f"{message.author_name}: {message.text}")
+
+
+if __name__ == "__main__":
+    asyncio.run(main())</code></pre>
+            <p>Ejecución:</p>
+            <pre><code class="language-bash">uv run chapter02_concurrent/step1_concurrent_fanout.py</code></pre>
+            <p>
+                A diferencia del Paso 1, aquí no hay un "antes" y un "después": <strong>Paracaídas</strong> y
+                <strong>Escudo Térmico</strong> reciben el mismo mensaje al mismo tiempo y responden sin saber nada
+                del otro. <code>result.get_outputs()[0]</code> trae la lista agregada, una respuesta por
+                participante — no un valor único y refinado como en Sequential.
+            </p>
+
+            <h2>Sequential vs Concurrent</h2>
+            <div class="compare-grid">
+                <div class="compare-card">
+                    <h4>Sequential</h4>
+                    <dl>
+                        <dt>Entrada</dt><dd>la salida del agente anterior</dd>
+                        <dt>Dependencia</dt><dd>sí — cada uno necesita al anterior</dd>
+                        <dt>Metáfora</dt><dd>un reporte que se arma por etapas</dd>
+                        <dt>Resultado</dt><dd>un valor final, ya refinado</dd>
+                    </dl>
+                </div>
+                <div class="compare-card">
+                    <h4>Concurrent</h4>
+                    <dl>
+                        <dt>Entrada</dt><dd>el mismo mensaje inicial para todos</dd>
+                        <dt>Dependencia</dt><dd>no — son independientes</dd>
+                        <dt>Metáfora</dt><dd>subsistemas monitoreados en simultáneo</dd>
+                        <dt>Resultado</dt><dd>una lista de respuestas, una por participante</dd>
+                    </dl>
+                </div>
+            </div>
+            <p>
+                Así ocurre un descenso real: paracaídas, escudo térmico y retrocohetes se monitorean al mismo
+                tiempo, no uno después del otro — nadie espera el reporte del paracaídas para empezar a revisar el
+                escudo térmico. Pero el reporte final de la secuencia de descenso sí se arma por etapas: telemetría
+                cruda, interpretación de riesgo, decisión. Cada etapa necesita lo que escribió la anterior.
+            </p>
+
+            <div class="checkpoint" id="checkpoint">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                        <polyline points="22 4 12 14.01 9 11.01"/>
+                    </svg>
+                    Checkpoint: DESCENT completo
+                </h3>
+                <p>Antes de avanzar a la siguiente fase, verifica que dominas los siguientes hitos:</p>
+                <ul>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Explicar que un workflow es un grafo de <strong>executors</strong> conectados por <strong>edges</strong>, armado con <code>WorkflowBuilder</code> y corrido por <strong>supersteps</strong>.</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Diferenciar un executor función de un executor agente completo (un <code>Agent</code> se envuelve solo al pasarlo al builder).</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Usar <code>SequentialBuilder</code> cuando un paso depende genuinamente del resultado del paso anterior.</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Usar <code>ConcurrentBuilder</code> cuando los pasos son independientes entre sí, y saber que su agregador por defecto junta una respuesta por participante.</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Explicar la diferencia de resultado: Sequential devuelve un valor final ya refinado; Concurrent devuelve una lista, una respuesta por participante.</span></li>
+                    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg><span>Saber que <strong>Handoff</strong>, <strong>Group Chat</strong>, <strong>Magentic</strong> y <strong>Human-in-the-Loop</strong> — cuando los agentes deciden entre ellos quién sigue, y cuándo un humano tiene que aprobar un paso — quedan para la fase 08 (LANDING).</span></li>
+                </ul>
+            </div>
+
+            <div class="nav-buttons">
+                <a href="06-entry.html" class="nav-btn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M19 12H5M12 19l-7-7 7-7"/>
+                    </svg>
+                    Volver a ENTRY
+                </a>
+                <span class="nav-btn primary disabled">
+                    Próximamente: LANDING
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                         stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M5 12h14M12 5l7 7-7 7"/>
+                    </svg>
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script>
+        // Estrellas animadas
+        const canvas = document.getElementById('stars-canvas');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            initStars();
+        }
+
+        function initStars() {
+            stars = [];
+            const numStars = Math.floor((canvas.width * canvas.height) / 4000);
+            for (let i = 0; i < numStars; i++) {
+                stars.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    radius: Math.random() * 1.5 + 0.5,
+                    opacity: Math.random() * 0.8 + 0.2,
+                    twinkleSpeed: Math.random() * 0.02 + 0.005,
+                    color: Math.random() > 0.85 ? `hsl(${Math.random() * 40 + 15}, 80%, 75%)` : '#ffffff'
+                });
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            stars.forEach(star => {
+                star.opacity += Math.sin(Date.now() * star.twinkleSpeed) * 0.01;
+                star.opacity = Math.max(0.2, Math.min(1, star.opacity));
+                ctx.beginPath();
+                ctx.arc(star.x, star.y, star.radius, 0, Math.PI * 2);
+                ctx.fillStyle = star.color === '#ffffff' ?
+                    `rgba(255, 255, 255, ${star.opacity})` : star.color;
+                ctx.fill();
+            });
+            animationFrame = requestAnimationFrame(animate);
+        }
+
+        let animationFrame = null;
+        function startAnimation() {
+            if (animationFrame === null) animate();
+        }
+        function stopAnimation() {
+            if (animationFrame !== null) {
+                cancelAnimationFrame(animationFrame);
+                animationFrame = null;
+            }
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden) stopAnimation();
+            else startAnimation();
+        });
+
+        window.addEventListener('resize', resizeCanvas);
+        window.addEventListener('load', () => { resizeCanvas(); startAnimation(); });
+
+        // Botón "Copiar" en cada bloque de código
+        document.querySelectorAll('pre').forEach((pre) => {
+            const btn = document.createElement('button');
+            btn.className = 'copy-btn';
+            btn.type = 'button';
+            btn.textContent = 'Copiar';
+            btn.addEventListener('click', () => {
+                const code = pre.querySelector('code');
+                const text = (code ? code.innerText : pre.innerText).replace(/\s+$/, '');
+                navigator.clipboard.writeText(text).then(() => {
+                    btn.textContent = '¡Copiado!';
+                    btn.classList.add('copied');
+                    setTimeout(() => {
+                        btn.textContent = 'Copiar';
+                        btn.classList.remove('copied');
+                    }, 1500);
+                });
+            });
+            pre.appendChild(btn);
+        });
+    </script>
+</body>
+</html>
